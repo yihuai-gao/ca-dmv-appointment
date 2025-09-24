@@ -17,6 +17,10 @@ YOUR_DL_NUMBER = info["dl_number"]
 YOUR_BIRTHDATE = info["birthdate"]
 PREFERRED_DMV_OFFICE_NAME = info["preferred_dmv_office_name"]
 
+# YOUR_DL_NUMBER = 
+# YOUR_BIRTHDATE = 
+# PREFERRED_DMV_OFFICE_NAME = ["Redwood City", "Santa Clara"]
+
 
 def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
     # Set up Selenium WebDriver (e.g., Chrome)
@@ -26,16 +30,20 @@ def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
 
     options = webdriver.ChromeOptions()
     options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
-    options.add_argument("--window-position=4000,0")
-    options.add_argument("--window-size=200,300")
+    # options.add_argument("--window-position=4000,0")
+    # options.add_argument("--window-size=200,600")
     # options.add_argument("--headless")
     # options.add_argument("--disable-gpu")
     # options.add_argument("--window-size=1920x1080")
     # options.add_argument("--no-sandbox")
     # options.add_argument("--disable-dev-shm-usage")
 
+    # headers = {
+    #     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    # }
+
     driver = webdriver.Chrome(options=options) # Assumes chromedriver is in PATH or you've configured it
-    waiting_time = 0.3
+    waiting_time = 0.5
 
     try:
         driver.get(DMV_APPOINTMENT_URL)
@@ -92,36 +100,46 @@ def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
         # 4. Extract Available Dates
 
 
-        url = None
+        # url = None
 
         time.sleep(1)
 
 
-        logs = driver.get_log("performance")
-        for log in logs:
-            if "dates?services" in log["message"]:
-                message = json.loads(log["message"])["message"]
-                # pprint.pprint(message)
-                if message["method"] == "Network.requestWillBeSent":
-                    url = message["params"]["request"]["url"]
-                    break
-
-        if url is None:
-            print("No URL found")
+        try:
+            month = driver.find_element(By.ID, "rbc-toolbar-label").text
+            # print(f"Month: {month}")
+            # WebDriverWait(driver, 10).until(EC)
+        except Exception as e:
+            print(f"Could not find month: {e}")
             return None
 
-        driver.get(url)
-        time.sleep(waiting_time)
 
-        soup = BeautifulSoup(driver.page_source, 'html.parser')
+        # logs = driver.get_log("performance")
+        # for log in logs:
+        #     if "dates?services" in log["message"]:
+        #         message = json.loads(log["message"])["message"]
+        #         # pprint.pprint(message)
+        #         if message["method"] == "Network.requestWillBeSent":
+        #             url = message["params"]["request"]["url"]
+        #             break
 
-        # Get the <html><body><pre> content
-        html_content = soup.find("html").find("body").find("pre").text
-        dates = json.loads(html_content)
+        # if url is None:
+        #     print("No URL found")
+        #     return None
+
+        # driver.get(url)
+        # time.sleep(waiting_time)
+
+        # soup = BeautifulSoup(driver.page_source, 'html.parser')
+
+        # # Get the <html><body><pre> content
+        # html_content = soup.find("html").find("body").find("pre").text
+        # dates = json.loads(html_content)
 
         driver.quit()
 
-        return dates[0]["date"].split("T")[0]
+        # return dates[0]["date"].split("T")[0]
+        return month
 
 
     except Exception as e:
@@ -152,4 +170,4 @@ if __name__ == "__main__":
             # Wait for some time before checking again to avoid being blocked
             # Adjust this sleep time based on how frequently you want to check and
             # to avoid overwhelming the server.
-            time.sleep(5) # Check every 5 minutes
+            time.sleep(15) # Check every 15 seconds
