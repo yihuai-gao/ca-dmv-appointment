@@ -3,10 +3,9 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from bs4 import BeautifulSoup
 import time
 import json
-
+import playsound as ps
 # --- Configuration (YOU NEED TO FILL THESE IN) ---
 DMV_APPOINTMENT_URL = "https://www.dmv.ca.gov/portal/appointments/select-appointment-type/" # Example URL, verify
 
@@ -22,30 +21,17 @@ PREFERRED_DMV_OFFICE_NAME = info["preferred_dmv_office_name"]
 # PREFERRED_DMV_OFFICE_NAME = ["Redwood City", "Santa Clara"]
 
 
-def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
+def find_earliest_dmv_appointment(driver, dl_number, birthdate, office_name):
     # Set up Selenium WebDriver (e.g., Chrome)
     # Make sure you have the corresponding WebDriver executable in your PATH or specify its path
     # Example: service = webdriver.chrome.service.Service(executable_path="/path/to/chromedriver")
     # driver = webdriver.Chrome(service=service)
 
-    options = webdriver.ChromeOptions()
-    options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
-    # options.add_argument("--window-position=4000,0")
-    # options.add_argument("--window-size=200,600")
-    # options.add_argument("--headless")
-    # options.add_argument("--disable-gpu")
-    # options.add_argument("--window-size=1920x1080")
-    # options.add_argument("--no-sandbox")
-    # options.add_argument("--disable-dev-shm-usage")
-
-    # headers = {
-    #     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    # }
-
-    driver = webdriver.Chrome(options=options) # Assumes chromedriver is in PATH or you've configured it
     waiting_time = 0.5
 
+
     try:
+        driver.refresh()
         driver.get(DMV_APPOINTMENT_URL)
         # print("Navigated to DMV appointment page.")
 
@@ -136,7 +122,9 @@ def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
         # html_content = soup.find("html").find("body").find("pre").text
         # dates = json.loads(html_content)
 
-        driver.quit()
+        # driver.quit()
+
+        # driver
 
         # return dates[0]["date"].split("T")[0]
         return month
@@ -145,22 +133,37 @@ def find_earliest_dmv_appointment(dl_number, birthdate, office_name):
     except Exception as e:
         print(f"An error occurred: {e}")
         return None
-    finally:
-        driver.quit()
+    # finally:
+    #     driver.quit()
 
 if __name__ == "__main__":
+
+    options = webdriver.ChromeOptions()
+    options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    # headers = {
+    #     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    # }
+
+    driver = webdriver.Chrome(options=options) # Assumes chromedriver is in PATH or you've configured it
+    
     
     while True:
 
         for office_name in PREFERRED_DMV_OFFICE_NAME:
 
             earliest_appointment = find_earliest_dmv_appointment(
+                driver,
                 YOUR_DL_NUMBER,
                 YOUR_BIRTHDATE,
                 office_name
             )
 
+
             if earliest_appointment:
+                if earliest_appointment == "SEPTEMBER 2025":
+                    ps.playsound("alarm.wav")
+
+
                 print(f"{office_name}: {earliest_appointment}")
                 # You would add your notification logic here.
                 # For example, send an email if earliest_appointment is earlier than a previously recorded date.
