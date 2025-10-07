@@ -21,7 +21,7 @@ PREFERRED_DMV_OFFICE_NAME = info["preferred_dmv_office_name"]
 # PREFERRED_DMV_OFFICE_NAME = ["Redwood City", "Santa Clara"]
 
 
-def find_earliest_dmv_appointment(driver, dl_number, birthdate, office_name):
+def find_earliest_dmv_appointment(driver: webdriver.Chrome, dl_number: str, birthdate: str, office_name: str):
     # Set up Selenium WebDriver (e.g., Chrome)
     # Make sure you have the corresponding WebDriver executable in your PATH or specify its path
     # Example: service = webdriver.chrome.service.Service(executable_path="/path/to/chromedriver")
@@ -92,7 +92,13 @@ def find_earliest_dmv_appointment(driver, dl_number, birthdate, office_name):
 
 
         try:
-            month = driver.find_element(By.ID, "rbc-toolbar-label").text
+            # month = driver.find_element(By.ID, "rbc-toolbar-label").text
+            available_dates = driver.find_elements(By.CLASS_NAME, "rbc-event-day-num--mobile")
+            availablity_types = driver.find_elements(By.CLASS_NAME, "rbc-event-available")
+            
+            for date, availablity_type in zip(available_dates, availablity_types):
+                if availablity_type.text == "Open Times":
+                    return date.text
             # print(f"Month: {month}")
             # WebDriverWait(driver, 10).until(EC)
         except Exception as e:
@@ -127,7 +133,7 @@ def find_earliest_dmv_appointment(driver, dl_number, birthdate, office_name):
         # driver
 
         # return dates[0]["date"].split("T")[0]
-        return month
+        return None
 
 
     except Exception as e:
@@ -140,6 +146,8 @@ if __name__ == "__main__":
 
     options = webdriver.ChromeOptions()
     options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    # Set window size
+    options.add_argument("--window-size=200,600")
     # headers = {
     #     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     # }
@@ -160,11 +168,17 @@ if __name__ == "__main__":
 
 
             if earliest_appointment:
-                if earliest_appointment == "SEPTEMBER 2025":
+                # if earliest_appointment == "OCTOBER 2025":
+                #     ps.playsound("alarm.wav")
+                # Parse October 22, 2025
+                month, day, year = earliest_appointment.split(" ")
+                day = int(day[:-1])
+                year = int(year)
+                if month == "October" and day < 15:
                     ps.playsound("alarm.wav")
 
 
-                print(f"{office_name}: {earliest_appointment}")
+                print(f"{office_name}: {month} {day}, {year}")
                 # You would add your notification logic here.
                 # For example, send an email if earliest_appointment is earlier than a previously recorded date.
             else:
